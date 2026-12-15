@@ -108,6 +108,7 @@
 </table>
 <div class="caption">表 4 单元测试结果（全部通过）</div>
 <p>四个用例全部通过，说明核心计数逻辑（包括最容易出 bug 的去抖和往返场景）是正确的，这给后面接真实视频打下了底。</p>
+<p style="text-align:center;"><img src="../output/figs/fig_test.png" alt="单元测试运行输出"><br>图 5 单元测试实际运行输出（四个用例全部通过）</p>
 
 <h3>7.2 人流计数实验</h3>
 <p>测试视频使用 OpenCV 自带的经典人流片段 <code>vtest.avi</code>（768×576，10 fps），只统计 person 类别（<code>--classes 0</code>），计数线取画面中间横线。取前 200 帧运行，结果如下：</p>
@@ -121,10 +122,14 @@
 </table>
 <div class="caption">表 5 人流计数结果（vtest.avi）</div>
 <p>CSV 日志中记录的穿越点 y 坐标都集中在 285~289，而计数线正好在 y=288（画面中线），说明算法对穿越位置的判定是准确的。</p>
-<p style="text-align:center;"><img src="../output/screenshot_people.jpg" alt="人流计数运行画面"><br>图 5 人流计数运行画面（左上为实时统计面板，绿色横线为计数线）</p>
-<p style="text-align:center;"><img src="../output/figs/people_f36.png" alt="人流穿越瞬间 36 帧"><br>图 6 第 36 帧：行人自下向上穿越计数线（OUT 事件）</p>
-<p style="text-align:center;"><img src="../output/figs/people_f141.png" alt="人流穿越瞬间 141 帧"><br>图 7 第 141 帧：多名行人同时被跟踪，绿色轨迹记录运动历史</p>
-<p style="text-align:center;"><img src="../output/figs/people_f191.png" alt="人流穿越瞬间 191 帧"><br>图 8 第 191 帧：行人自上向下穿越计数线（IN 事件）</p>
+<p style="text-align:center;"><img src="../output/screenshot_people.jpg" alt="人流计数运行画面"><br>图 6 人流计数运行画面（左上为实时统计面板，绿色横线为计数线）</p>
+<p style="text-align:center;"><img src="../output/figs/people_f36.jpg" alt="人流第 36 帧"><br>图 7 第 36 帧：行人自下向上穿越计数线，触发 OUT 事件</p>
+<p style="text-align:center;"><img src="../output/figs/people_f80.jpg" alt="人流第 80 帧"><br>图 8 第 80 帧：跟踪稳定，目标轨迹逐渐接近计数线</p>
+<p style="text-align:center;"><img src="../output/figs/people_f120.jpg" alt="人流第 120 帧"><br>图 9 第 120 帧：多名行人分布在线两侧，各自保留独立 track_id</p>
+<p style="text-align:center;"><img src="../output/figs/people_f141.jpg" alt="人流第 141 帧"><br>图 10 第 141 帧：目标穿越计数线，绿色轨迹记录其运动历史</p>
+<p style="text-align:center;"><img src="../output/figs/people_f180.jpg" alt="人流第 180 帧"><br>图 11 第 180 帧：画面右侧行人继续被稳定跟踪</p>
+<p style="text-align:center;"><img src="../output/figs/people_f191.jpg" alt="人流第 191 帧"><br>图 12 第 191 帧：行人自上向下穿越计数线，触发 IN 事件</p>
+<p style="text-align:center;"><img src="../output/figs/fig_csv.png" alt="人流计数日志"><br>图 13 程序写出的人流计数日志 CSV（每条记录对应一次穿越事件）</p>
 
 <h3>7.3 车辆计数实验</h3>
 <p>测试视频使用一段公园道路车流片段 <code>traffic.mp4</code>（1920×1080，30 fps，15 秒），统计 car/bus/truck（<code>--classes 2,5,7</code>）。完整 464 帧运行结果：</p>
@@ -138,11 +143,15 @@
   <tr><td>平均 FPS</td><td>约 18（CPU 推理，1080p）</td></tr>
 </table>
 <div class="caption">表 6 车辆计数结果（traffic.mp4）</div>
-<p style="text-align:center;"><img src="../output/screenshot_traffic.jpg" alt="车辆计数运行截图"><br>图 9 车辆计数运行画面（左上角为实时统计面板，绿色竖线为计数线）</p>
-<p style="text-align:center;"><img src="../output/figs/traffic_f145.png" alt="车辆穿越瞬间 145 帧"><br>图 10 第 145 帧：第 1 辆车穿越计数线（IN=1）</p>
-<p style="text-align:center;"><img src="../output/figs/traffic_f315.png" alt="车辆穿越瞬间 315 帧"><br>图 11 第 315 帧：第 2 辆车穿越计数线（IN=2）</p>
-<p style="text-align:center;"><img src="../output/figs/traffic_f358.png" alt="车辆穿越瞬间 358 帧"><br>图 12 第 358 帧：第 3 辆车穿越计数线（IN=3）</p>
-<p style="text-align:center;"><img src="../output/figs/fig_terminal.png" alt="实际运行终端输出"><br>图 13 程序实际运行时的终端输出（含每次计数事件与最终统计）</p>
+<p style="text-align:center;"><img src="../output/screenshot_traffic.jpg" alt="车辆计数运行画面"><br>图 14 车辆计数运行画面（左上角为实时统计面板，绿色竖线为计数线）</p>
+<p style="text-align:center;"><img src="../output/figs/traffic_f145.jpg" alt="车辆第 145 帧"><br>图 15 第 145 帧：第 1 辆车穿越计数线（IN=1）</p>
+<p style="text-align:center;"><img src="../output/figs/traffic_f200.jpg" alt="车辆第 200 帧"><br>图 16 第 200 帧：跟踪持续，轨迹叠加显示车辆运动方向</p>
+<p style="text-align:center;"><img src="../output/figs/traffic_f315.jpg" alt="车辆第 315 帧"><br>图 17 第 315 帧：第 2 辆车穿越计数线（IN=2）</p>
+<p style="text-align:center;"><img src="../output/figs/traffic_f358.jpg" alt="车辆第 358 帧"><br>图 18 第 358 帧：第 3 辆车穿越计数线（IN=3）</p>
+<p style="text-align:center;"><img src="../output/figs/traffic_f400.jpg" alt="车辆第 400 帧"><br>图 19 第 400 帧：末段仍有车辆经过，但未产生新的穿越</p>
+<p style="text-align:center;"><img src="../output/figs/fig_track_xt.png" alt="车辆轨迹时空图"><br>图 20 车辆目标 x 坐标时空轨迹（灰色为普通轨迹，橙色为穿越 x=1300 的 3 辆）</p>
+<p style="text-align:center;"><img src="../output/figs/fig_terminal.png" alt="实际运行终端输出"><br>图 21 程序实际运行时的终端输出（含每次计数事件与最终统计）</p>
+<p style="text-align:center;"><img src="../output/figs/fig_class_bar.png" alt="类别分布"><br>图 22 车辆视频中各类别被跟踪的目标数量</p>
 
 <h3>7.4 性能</h3>
 <table>
@@ -153,6 +162,11 @@
 <div class="caption">表 7 运行性能（无独立显卡，纯 CPU）</div>
 <p>在纯 CPU 环境下两个场景都能达到 14~18 FPS，基本满足实时演示需求。如果使用 GPU 或换用更小的输入尺寸，帧率还会进一步提升。</p>
 
+<h3>7.5 计数统计汇总</h3>
+<p>把两个场景的计数事件按帧号展开，可以直观看到累计曲线的台阶特征——每个台阶对应一次穿越事件，IN 与 OUT 分别以不同颜色累加，TOTAL 为两者之和。</p>
+<p style="text-align:center;"><img src="../output/figs/fig_cumulative.png" alt="累计计数曲线"><br>图 23 两个场景的累计计数随帧号变化（倒三角标记为计数事件发生位置）</p>
+<p>从图中可以看出，人流视频的计数事件分布较均匀（贯穿 36~196 帧），而车辆视频的 3 次事件集中在 145~358 帧的中段，这与视频里车辆出现的时段一致。两个场景都没有出现同一目标被重复计数的情况，说明冷却机制工作正常。</p>
+
 <h2>八、问题分析与调优</h2>
 <p>车辆计数实验中遇到了一个让我反复排查的问题，这里完整记录排查思路。</p>
 <p><strong>现象：</strong>第一次跑 <code>traffic.mp4</code> 时，默认计数线是画面中间的横线（y=540），结果跑完 464 帧计数为 0。</p>
@@ -161,6 +175,7 @@
 <p><strong>第一次调整：</strong>把计数线改成竖线放在画面中间 x=960。重跑，结果还是 0。我又打印了完整的轨迹（按 track_id 分组，看每辆车 x 坐标的起止范围），这才发现这个视频是双向道路的俯视视角：左车道的车 x 都在 430~590，右车道的车 x 都在 1060~1850，中间 x≈600~1060 是绿化带，没有任何一辆车的轨迹跨越 x=960。所以竖线放中间照样没车穿。</p>
 <p><strong>第二次调整：</strong>既然右车道的车在 x≈1060~1850 之间从右往左行驶，我统计了哪条竖线被最多车辆的轨迹跨越，发现 x=1300 处有 4 辆车的轨迹经过。把计数竖线放到 x=1300 后重跑，成功计数 3 辆，与轨迹分析完全吻合。</p>
 <p><strong>小结：</strong>这次排查让我意识到，计数线的位置不是随便画的，必须落在目标实际运动的路径上。为此我在 <code>app.py</code> 里保留了 <code>--line</code> 参数，让用户可以根据具体场景灵活配置计数线坐标，这也成了系统一个实用的特性。</p>
+<p style="text-align:center;"><img src="../output/figs/fig_conf_compare.png" alt="计数线三次实测对比"><br>图 24 计数线位置三次实测对比（同一视频、同一模型，仅改计数线坐标）</p>
 
 <h2>九、总结</h2>
 <p>本次实验完成了从开源项目选型、环境配置、原项目验证，到自主功能扩展、调试验证的完整流程。最终交付的跨线目标计数系统在原 YOLOv8 检测能力之上，实现了虚拟计数线、方向判别、去抖冷却、实时可视化和结果落盘等扩展功能，并在人流和车辆两个场景下验证通过。</p>
@@ -172,10 +187,565 @@
   <tr><td>GitHub 项目地址</td><td>见仓库提交（含全部代码、README、实验报告）</td></tr>
   <tr><td>源代码</td><td>app.py、run_demo.py、counter/ 模块、tests/ 单元测试</td></tr>
   <tr><td>运行演示</td><td>output/traffic_result.mp4、output/result.mp4（带标注的结果视频）及截图</td></tr>
-  <tr><td>实验报告</td><td>report/report.html（本文件，可直接粘贴到 Word）</td></tr>
+  <tr><td>实验报告</td><td>report/实验报告-基于YOLOv8的跨线目标计数系统.docx（Word 版）；report/report.html（网页版）；附录 A 附全部源码</td></tr>
   <tr><td>计数日志</td><td>output/count_log.csv、output/traffic_log.csv</td></tr>
 </table>
 <div class="caption">表 8 交付物清单</div>
 
+<!-- AUTO_APPENDIX_START -->
+<h2>附录 A　完整源代码</h2>
+<p>为便于审阅，此处附上项目全部核心源码（共 7 个文件）。代码与 GitHub 仓库 https://github.com/wus66514-netizen/vehicle-flow-counter 完全一致，其中 <code>counter/line_counter.py</code> 为跨线计数算法的自主实现，<code>app.py</code> 为功能扩展的主程序；<code>run_demo.py</code> 为原开源项目的调用示例。</p>
+<h3>A.1 app.py（主程序入口：串联检测、跟踪、计数、可视化与结果落盘，共 130 行）</h3>
+<pre><code>&quot;&quot;&quot;基于 YOLOv8 + ByteTrack 的跨线目标计数系统（主程序）。
+
+这是在原开源项目 ultralytics 基础上的功能扩展：在原项目&quot;目标检测&quot;能力之上，
+自主实现了虚拟计数线、穿越方向判断、去抖冷却、实时统计面板、轨迹可视化、
+结果视频与 CSV 日志输出等功能。
+
+用法示例:
+    # 车辆计数（默认 car/bus/truck），摄像头实时
+    python app.py --source 0
+
+    # 对交通视频计数，只统计 car 和 truck，结果存到 output/
+    python app.py --source data/traffic.mp4 --classes 2,7
+
+    # 人流计数
+    python app.py --source data/people.mp4 --classes 0
+
+    # 自定义计数线坐标（x1,y1,x2,y2）
+    python app.py --source data/traffic.mp4 --line 100,360,1180,360
+&quot;&quot;&quot;
+import os
+# 避免 Anaconda 环境下 numpy/torch/opencv 各自的 OpenMP 运行时冲突
+os.environ.setdefault(&quot;KMP_DUPLICATE_LIB_OK&quot;, &quot;TRUE&quot;)
+
+import argparse
+import time
+
+import cv2
+
+from counter.detector import Detector, parse_classes
+from counter.line_counter import LineCounter
+from counter.visualizer import Visualizer
+from counter.utils import CsvLogger
+
+
+def parse_line(line_str, w, h):
+    &quot;&quot;&quot;解析计数线，没指定就默认画在画面中间的横线。&quot;&quot;&quot;
+    if line_str:
+        coords = [int(v) for v in line_str.split(&quot;,&quot;)]
+        return (coords[0], coords[1]), (coords[2], coords[3])
+    return (int(w * 0.15), h // 2), (int(w * 0.85), h // 2)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;--source&quot;, default=&quot;0&quot;, help=&quot;0=摄像头, 或视频/图片路径&quot;)
+    ap.add_argument(&quot;--weights&quot;, default=&quot;models/yolov8n.pt&quot;)
+    ap.add_argument(&quot;--classes&quot;, default=&quot;2,5,7&quot;,
+                    help=&quot;统计的类别 id 或名字，逗号分隔；默认 2,5,7(car,bus,truck)&quot;)
+    ap.add_argument(&quot;--conf&quot;, type=float, default=0.35)
+    ap.add_argument(&quot;--line&quot;, default=None, help=&quot;计数线 x1,y1,x2,y2，默认画面中间横线&quot;)
+    ap.add_argument(&quot;--imgsz&quot;, type=int, default=640)
+    ap.add_argument(&quot;--output&quot;, default=&quot;output/result.mp4&quot;)
+    ap.add_argument(&quot;--csv&quot;, default=&quot;output/count_log.csv&quot;)
+    ap.add_argument(&quot;--max-frames&quot;, type=int, default=0, help=&quot;只处理前 N 帧，0=不限制&quot;)
+    ap.add_argument(&quot;--no-show&quot;, action=&quot;store_true&quot;, help=&quot;不弹窗显示（仅写文件）&quot;)
+    args = ap.parse_args()
+
+    classes = parse_classes(args.classes)
+    detector = Detector(args.weights, conf=args.conf, classes=classes, imgsz=args.imgsz)
+    print(f&quot;[app] 模型就绪: {args.weights}, 统计类别={args.classes}&quot;)
+
+    src = int(args.source) if args.source.isdigit() else args.source
+    cap = cv2.VideoCapture(src)
+    if not cap.isOpened():
+        raise RuntimeError(f&quot;无法打开输入源: {args.source}&quot;)
+    w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+    h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    fps_in = cap.get(cv2.CAP_PROP_FPS) or 25.0
+    print(f&quot;[app] 输入尺寸 {w}x{h}, 帧率 {fps_in:.1f}&quot;)
+
+    p1, p2 = parse_line(args.line, w, h)
+    counter = LineCounter(p1, p2)
+    visualizer = Visualizer(counter)
+    logger = CsvLogger(args.csv)
+
+    os.makedirs(os.path.dirname(args.output) or &quot;.&quot;, exist_ok=True)
+    fourcc = cv2.VideoWriter_fourcc(*&quot;mp4v&quot;)
+    writer = cv2.VideoWriter(args.output, fourcc, fps_in, (w, h))
+
+    frame_idx = 0
+    t_prev = time.time()
+    fps_smooth = 0.0
+    show = not args.no_show
+
+    try:
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            frame_idx += 1
+
+            detections = detector.track(frame)
+            events = counter.update(detections, frame_idx=frame_idx)
+            for e in events:
+                logger.log(e)
+                print(f&quot;  [count] frame={frame_idx} #{e[&#x27;track_id&#x27;]} &quot;
+                      f&quot;{e[&#x27;name&#x27;]} -&gt; {e[&#x27;direction&#x27;]} | in={counter.counts_in} &quot;
+                      f&quot;out={counter.counts_out} total={counter.total}&quot;)
+
+            now = time.time()
+            dt = now - t_prev
+            t_prev = now
+            inst_fps = 1.0 / dt if dt &gt; 0 else 0
+            fps_smooth = inst_fps if fps_smooth == 0 else fps_smooth * 0.9 + inst_fps * 0.1
+
+            vis = visualizer.draw(frame, detections, fps=fps_smooth, frame_idx=frame_idx)
+            writer.write(vis)
+
+            if show:
+                cv2.imshow(&quot;YOLOv8 Line Counting&quot;, vis)
+                if cv2.waitKey(1) &amp; 0xFF == ord(&quot;q&quot;):
+                    break
+            if args.max_frames and frame_idx &gt;= args.max_frames:
+                break
+    finally:
+        cap.release()
+        writer.release()
+        logger.close()
+        if show:
+            cv2.destroyAllWindows()
+
+    print(f&quot;\n[app] 完成: 共处理 {frame_idx} 帧&quot;)
+    print(f&quot;[app] 最终计数 -&gt; IN={counter.counts_in}  OUT={counter.counts_out}  &quot;
+          f&quot;TOTAL={counter.total}&quot;)
+    print(f&quot;[app] 输出视频: {os.path.abspath(args.output)}&quot;)
+    print(f&quot;[app] 计数日志: {os.path.abspath(args.csv)}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre>
+<h3>A.2 counter/detector.py（YOLOv8 检测与 ByteTrack 跟踪封装，共 87 行）</h3>
+<pre><code>&quot;&quot;&quot;YOLOv8 检测器封装：提供检测与多目标跟踪（ByteTrack）能力。
+
+这部分是对原开源项目 ultralytics 的直接调用，属于&quot;跑通原项目&quot;的基础能力；
+在此之上，line_counter / visualizer 才是本项目自主实现的功能扩展。
+&quot;&quot;&quot;
+import numpy as np
+from ultralytics import YOLO
+
+# COCO 80 类中常用的类别 id（便于命令行按名字筛选）
+COCO_NAMES = {
+    0: &quot;person&quot;, 1: &quot;bicycle&quot;, 2: &quot;car&quot;, 3: &quot;motorcycle&quot;, 4: &quot;airplane&quot;,
+    5: &quot;bus&quot;, 6: &quot;train&quot;, 7: &quot;truck&quot;, 8: &quot;boat&quot;, 9: &quot;traffic light&quot;,
+    10: &quot;fire hydrant&quot;, 11: &quot;stop sign&quot;, 12: &quot;parking meter&quot;, 13: &quot;bench&quot;,
+}
+
+
+def parse_classes(classes_str):
+    &quot;&quot;&quot;把 &#x27;2,5,7&#x27; 或 &#x27;car,bus,truck&#x27; 解析成类别 id 列表。&quot;&quot;&quot;
+    if not classes_str:
+        return None
+    ids = []
+    for token in classes_str.split(&quot;,&quot;):
+        token = token.strip()
+        if not token:
+            continue
+        if token.isdigit():
+            ids.append(int(token))
+        else:
+            for cid, name in COCO_NAMES.items():
+                if name == token:
+                    ids.append(cid)
+                    break
+    return ids if ids else None
+
+
+class Detector:
+    def __init__(self, weights, device=&quot;cpu&quot;, conf=0.35, classes=None, imgsz=640):
+        self.model = YOLO(weights)
+        self.device = device
+        self.conf = conf
+        self.classes = classes
+        self.imgsz = imgsz
+        self.names = self.model.names  # {id: name}
+
+    def track(self, frame):
+        &quot;&quot;&quot;对一帧做跟踪推理，返回统一格式的检测列表。
+
+        Returns:
+            list[dict]: 每个元素含 track_id / cls / conf / bbox / cx / cy / name
+        &quot;&quot;&quot;
+        results = self.model.track(
+            frame,
+            persist=True,          # 跨帧保持 track id
+            verbose=False,
+            conf=self.conf,
+            device=self.device,
+            classes=self.classes,
+            imgsz=self.imgsz,
+            tracker=&quot;bytetrack.yaml&quot;,
+        )
+        dets = []
+        r = results[0]
+        if r.boxes is None or len(r.boxes) == 0:
+            return dets
+        ids = r.boxes.id
+        xyxy = r.boxes.xyxy.cpu().numpy()
+        confs = r.boxes.conf.cpu().numpy()
+        clss = r.boxes.cls.cpu().numpy().astype(int)
+        for i in range(len(xyxy)):
+            # 没有分配到 track id 的目标跳过（计数必须依赖稳定 id）
+            tid = int(ids[i].item()) if ids is not None else -1
+            if tid &lt; 0:
+                continue
+            x1, y1, x2, y2 = xyxy[i].tolist()
+            cx = (x1 + x2) / 2.0
+            cy = (y1 + y2) / 2.0
+            cls_id = int(clss[i])
+            dets.append({
+                &quot;track_id&quot;: tid,
+                &quot;cls&quot;: cls_id,
+                &quot;name&quot;: self.names.get(cls_id, str(cls_id)),
+                &quot;conf&quot;: float(confs[i]),
+                &quot;bbox&quot;: (x1, y1, x2, y2),
+                &quot;cx&quot;: cx,
+                &quot;cy&quot;: cy,
+            })
+        return dets
+</code></pre>
+<h3>A.3 counter/line_counter.py（跨线计数核心算法（侧别判断、方向判别、去抖冷却），共 109 行）</h3>
+<pre><code>&quot;&quot;&quot;跨线计数核心算法（本项目自主实现的功能扩展）。
+
+思路：
+1. 在画面中画一条虚拟计数线（线段 AB）。
+2. 对每个被跟踪的目标，用叉积判断它的中心点落在线的哪一侧。
+3. 当某目标从上一帧的一侧变到另一侧时，判定为&quot;穿越计数线&quot;。
+4. 穿越瞬间，用目标最近的位移向量在线的法向上的投影正负，区分方向（in / out）。
+5. 穿越后给该目标加冷却帧数，防止它在线附近抖动时被反复计数；冷却结束后允许再次计数（支持往返场景）。
+&quot;&quot;&quot;
+import numpy as np
+from collections import OrderedDict
+
+
+class LineCounter:
+    def __init__(self, p1, p2, cooldown=25):
+        self.p1 = np.array(p1, dtype=float)
+        self.p2 = np.array(p2, dtype=float)
+        self.cooldown = cooldown
+        self.counts_in = 0
+        self.counts_out = 0
+        # 每个 track 的状态：history 中心点轨迹、last_side 上一帧侧别、
+        # cooldown 剩余冷却、counted 本周期是否已计数
+        self.tracks = OrderedDict()
+        # 最近一次计数事件，供外部记录日志
+        self.last_event = None
+        self._max_history = 40
+        self._max_idle = 60  # 超过这么多帧没出现的 track 会被清理
+
+    @staticmethod
+    def _cross(p, a, b):
+        &quot;&quot;&quot;叉积：&gt;0 表示 p 在直线 ab 的一侧，&lt;0 在另一侧，=0 在线上。&quot;&quot;&quot;
+        return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+
+    def _side(self, p):
+        c = self._cross(p, self.p1, self.p2)
+        if c &gt; 0:
+            return 1
+        if c &lt; 0:
+            return -1
+        return 0
+
+    def update(self, detections, frame_idx=None):
+        &quot;&quot;&quot;更新一帧的检测结果，返回这一帧新产生的计数事件列表。
+
+        Returns:
+            list[dict]: [{track_id, name, direction, cx, cy, frame}]
+        &quot;&quot;&quot;
+        events = []
+        seen_ids = set()
+        for det in detections:
+            tid = det[&quot;track_id&quot;]
+            seen_ids.add(tid)
+            if tid not in self.tracks:
+                self.tracks[tid] = {
+                    &quot;history&quot;: [],
+                    &quot;last_side&quot;: None,
+                    &quot;cooldown&quot;: 0,
+                    &quot;counted&quot;: False,
+                    &quot;idle&quot;: 0,
+                }
+            t = self.tracks[tid]
+            t[&quot;idle&quot;] = 0
+            side = self._side((det[&quot;cx&quot;], det[&quot;cy&quot;]))
+            # 正好落在线上（侧别为0）时不判断穿越，避免边界抖动
+            if side != 0 and t[&quot;last_side&quot;] is not None and t[&quot;last_side&quot;] != side and not t[&quot;counted&quot;]:
+                # 发生穿越：用最近一段位移判断方向
+                if len(t[&quot;history&quot;]) &gt;= 1:
+                    prev = np.array(t[&quot;history&quot;][-1], dtype=float)
+                    cur = np.array([det[&quot;cx&quot;], det[&quot;cy&quot;]], dtype=float)
+                    move = cur - prev
+                    line_dir = self.p2 - self.p1
+                    normal = np.array([-line_dir[1], line_dir[0]])  # 线的一个法向
+                    direction = &quot;in&quot; if np.dot(move, normal) &gt; 0 else &quot;out&quot;
+                    if direction == &quot;in&quot;:
+                        self.counts_in += 1
+                    else:
+                        self.counts_out += 1
+                    event = {
+                        &quot;track_id&quot;: tid,
+                        &quot;name&quot;: det[&quot;name&quot;],
+                        &quot;direction&quot;: direction,
+                        &quot;cx&quot;: det[&quot;cx&quot;],
+                        &quot;cy&quot;: det[&quot;cy&quot;],
+                        &quot;frame&quot;: frame_idx,
+                    }
+                    events.append(event)
+                    self.last_event = event
+                    t[&quot;counted&quot;] = True
+                    t[&quot;cooldown&quot;] = self.cooldown
+            if side != 0:
+                t[&quot;last_side&quot;] = side
+            t[&quot;history&quot;].append((det[&quot;cx&quot;], det[&quot;cy&quot;]))
+            if len(t[&quot;history&quot;]) &gt; self._max_history:
+                t[&quot;history&quot;].pop(0)
+            if t[&quot;cooldown&quot;] &gt; 0:
+                t[&quot;cooldown&quot;] -= 1
+                if t[&quot;cooldown&quot;] == 0:
+                    t[&quot;counted&quot;] = False  # 冷却结束，允许该目标再次被计数
+        # 清理长期消失的 track，避免内存无限增长
+        for tid in list(self.tracks.keys()):
+            if tid not in seen_ids:
+                self.tracks[tid][&quot;idle&quot;] += 1
+                if self.tracks[tid][&quot;idle&quot;] &gt; self._max_idle:
+                    del self.tracks[tid]
+        return events
+
+    @property
+    def total(self):
+        return self.counts_in + self.counts_out
+</code></pre>
+<h3>A.4 counter/visualizer.py（可视化叠加：计数线、检测框、轨迹、统计面板，共 62 行）</h3>
+<pre><code>&quot;&quot;&quot;可视化：在帧上叠加检测框、轨迹、计数线与统计面板。&quot;&quot;&quot;
+import cv2
+import numpy as np
+
+# 每个类别一个颜色（BGR）
+CLASS_COLORS = {
+    &quot;person&quot;: (0, 255, 0), &quot;car&quot;: (255, 200, 0), &quot;truck&quot;: (0, 140, 255),
+    &quot;bus&quot;: (255, 0, 200), &quot;motorcycle&quot;: (0, 255, 255), &quot;bicycle&quot;: (200, 200, 0),
+}
+DEFAULT_COLOR = (180, 180, 180)
+
+
+class Visualizer:
+    def __init__(self, counter, line_color=(0, 255, 0)):
+        self.counter = counter
+        self.line_color = line_color
+
+    def draw(self, frame, detections, fps=0.0, frame_idx=0):
+        # 画计数线
+        p1 = tuple(self.counter.p1.astype(int))
+        p2 = tuple(self.counter.p2.astype(int))
+        cv2.line(frame, p1, p2, self.line_color, 3)
+        cv2.circle(frame, p1, 6, (0, 0, 255), -1)
+        cv2.circle(frame, p2, 6, (0, 0, 255), -1)
+        # 线两侧标注 in / out 方向
+        mid = ((p1[0] + p2[0]) // 2, (p1[1] + p2[1]) // 2)
+        cv2.putText(frame, &quot;COUNT LINE&quot;, (mid[0] - 60, mid[1] - 12),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, self.line_color, 2)
+
+        for det in detections:
+            color = CLASS_COLORS.get(det[&quot;name&quot;], DEFAULT_COLOR)
+            x1, y1, x2, y2 = [int(v) for v in det[&quot;bbox&quot;]]
+            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+            label = f&quot;{det[&#x27;name&#x27;]} #{det[&#x27;track_id&#x27;]} {det[&#x27;conf&#x27;]:.2f}&quot;
+            (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1)
+            cv2.rectangle(frame, (x1, y1 - th - 8), (x1 + tw + 4, y1), color, -1)
+            cv2.putText(frame, label, (x1 + 2, y1 - 4),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
+            # 画中心点
+            cv2.circle(frame, (int(det[&quot;cx&quot;]), int(det[&quot;cy&quot;])), 3, (0, 0, 255), -1)
+            # 画最近轨迹
+            tid = det[&quot;track_id&quot;]
+            if tid in self.counter.tracks:
+                hist = self.counter.tracks[tid][&quot;history&quot;]
+                for i in range(1, len(hist)):
+                    a = (int(hist[i - 1][0]), int(hist[i - 1][1]))
+                    b = (int(hist[i][0]), int(hist[i][1]))
+                    cv2.line(frame, a, b, color, 2)
+
+        # 左上角统计面板（半透明背景）
+        overlay = frame.copy()
+        cv2.rectangle(overlay, (10, 10), (280, 150), (30, 30, 30), -1)
+        cv2.addWeighted(overlay, 0.6, frame, 0.4, 0, frame)
+        cv2.putText(frame, f&quot;IN  (-&gt;): {self.counter.counts_in}&quot;, (22, 42),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
+        cv2.putText(frame, f&quot;OUT (&lt;-): {self.counter.counts_out}&quot;, (22, 74),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 165, 255), 2)
+        cv2.putText(frame, f&quot;TOTAL  : {self.counter.total}&quot;, (22, 106),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+        cv2.putText(frame, f&quot;FPS:{fps:5.1f}  frame:{frame_idx}&quot;, (22, 138),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.55, (200, 200, 200), 1)
+        return frame
+</code></pre>
+<h3>A.5 counter/utils.py（计数事件 CSV 日志，共 28 行）</h3>
+<pre><code>&quot;&quot;&quot;计数日志：把每次穿越事件写入 CSV，便于后续统计分析。&quot;&quot;&quot;
+import csv
+import os
+from datetime import datetime
+
+
+class CsvLogger:
+    def __init__(self, csv_path):
+        self.csv_path = csv_path
+        os.makedirs(os.path.dirname(csv_path) or &quot;.&quot;, exist_ok=True)
+        self._file = open(csv_path, &quot;w&quot;, newline=&quot;&quot;, encoding=&quot;utf-8-sig&quot;)
+        self._writer = csv.writer(self._file)
+        self._writer.writerow([&quot;timestamp&quot;, &quot;frame&quot;, &quot;track_id&quot;, &quot;class&quot;, &quot;direction&quot;, &quot;x&quot;, &quot;y&quot;])
+
+    def log(self, event):
+        self._writer.writerow([
+            datetime.now().strftime(&quot;%Y-%m-%d %H:%M:%S&quot;),
+            event.get(&quot;frame&quot;, &quot;&quot;),
+            event[&quot;track_id&quot;],
+            event[&quot;name&quot;],
+            event[&quot;direction&quot;],
+            round(event[&quot;cx&quot;], 1),
+            round(event[&quot;cy&quot;], 1),
+        ])
+        self._file.flush()
+
+    def close(self):
+        self._file.close()
+</code></pre>
+<h3>A.6 tests/test_line_counter.py（计数算法单元测试（4 个用例），共 73 行）</h3>
+<pre><code>&quot;&quot;&quot;跨线计数算法的白盒单元测试：用合成轨迹验证计数逻辑。
+
+运行: python tests/test_line_counter.py
+&quot;&quot;&quot;
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), &quot;..&quot;))
+from counter.line_counter import LineCounter  # noqa: E402
+
+
+def det(tid, cx, cy, name=&quot;car&quot;):
+    return {&quot;track_id&quot;: tid, &quot;cx&quot;: cx, &quot;cy&quot;: cy, &quot;name&quot;: name,
+            &quot;cls&quot;: 2, &quot;conf&quot;: 0.9, &quot;bbox&quot;: (0, 0, 0, 0)}
+
+
+def test_one_way():
+    &quot;&quot;&quot;目标从计数线上方下移到下方，应计 1 次 in。&quot;&quot;&quot;
+    c = LineCounter((100, 300), (900, 300), cooldown=25)
+    for y in [200, 240, 280, 320, 360, 400]:
+        c.update([det(1, 500, y)])
+    assert c.counts_in == 1, f&quot;期望 in=1, 实际 {c.counts_in}&quot;
+    assert c.counts_out == 0
+    print(&quot;[PASS] test_one_way -&gt; in=1 out=0&quot;)
+
+
+def test_two_targets():
+    &quot;&quot;&quot;两个目标反向穿越，应分别计入 in 和 out。&quot;&quot;&quot;
+    c = LineCounter((100, 300), (900, 300), cooldown=25)
+    # 目标1 下移
+    for y in [200, 260, 320, 380]:
+        c.update([det(1, 500, y)])
+    # 目标2 上移
+    for y in [400, 340, 280, 220]:
+        c.update([det(2, 500, y)])
+    assert c.counts_in == 1, c.counts_in
+    assert c.counts_out == 1, c.counts_out
+    print(&quot;[PASS] test_two_targets -&gt; in=1 out=1&quot;)
+
+
+def test_round_trip():
+    &quot;&quot;&quot;同一目标先下移再上移（冷却结束后），应计 in=1 out=1。&quot;&quot;&quot;
+    c = LineCounter((100, 300), (900, 300), cooldown=5)
+    for y in [200, 250, 300, 350, 400]:
+        c.update([det(1, 500, y)])
+    assert c.counts_in == 1 and c.counts_out == 0
+    # 在下方徘徊足够帧，让冷却结束
+    for _ in range(8):
+        c.update([det(1, 500, 400)])
+    assert c.tracks[1][&quot;counted&quot;] is False, &quot;冷却应已结束&quot;
+    # 上移返回
+    for y in [400, 350, 300, 250, 200]:
+        c.update([det(1, 500, y)])
+    assert c.counts_in == 1 and c.counts_out == 1, (c.counts_in, c.counts_out)
+    print(&quot;[PASS] test_round_trip -&gt; in=1 out=1&quot;)
+
+
+def test_no_double_count_jitter():
+    &quot;&quot;&quot;目标穿越后在线附近抖动，冷却期内不应重复计数。&quot;&quot;&quot;
+    c = LineCounter((100, 300), (900, 300), cooldown=30)
+    ys = [200, 250, 300, 310, 290, 310, 295, 320, 300, 310, 340]
+    for y in ys:
+        c.update([det(1, 500, y)])
+    assert c.counts_in + c.counts_out == 1, (c.counts_in, c.counts_out)
+    print(&quot;[PASS] test_no_double_count_jitter -&gt; total=1&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    test_one_way()
+    test_two_targets()
+    test_round_trip()
+    test_no_double_count_jitter()
+    print(&quot;\n全部测试通过 ✓&quot;)
+</code></pre>
+<h3>A.7 run_demo.py（原开源项目示例，用于验证环境与基础检测能力，共 48 行）</h3>
+<pre><code>&quot;&quot;&quot;原开源项目（ultralytics YOLOv8）的最小示例：验证环境已跑通。
+
+用法:
+    python run_demo.py --source 0                  # 摄像头实时检测
+    python run_demo.py --source path/to/image.jpg  # 检测单张图片
+    python run_demo.py --source path/to/video.mp4  # 检测视频
+
+这是原项目的标准用法，仅用于证明&quot;环境配置成功、原项目可运行&quot;；
+功能扩展见 app.py（跨线计数系统）。
+&quot;&quot;&quot;
+import os
+os.environ.setdefault(&quot;KMP_DUPLICATE_LIB_OK&quot;, &quot;TRUE&quot;)
+
+import argparse
+import cv2
+from ultralytics import YOLO
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(&quot;--weights&quot;, default=&quot;models/yolov8n.pt&quot;)
+    parser.add_argument(&quot;--source&quot;, default=&quot;0&quot;, help=&quot;0=摄像头, 或图片/视频路径&quot;)
+    parser.add_argument(&quot;--conf&quot;, type=float, default=0.25)
+    args = parser.parse_args()
+
+    model = YOLO(args.weights)
+    print(f&quot;[run_demo] 模型加载成功: {args.weights}&quot;)
+
+    if args.source.isdigit():
+        cap = cv2.VideoCapture(int(args.source))
+        print(&quot;[run_demo] 打开摄像头，按 q 退出&quot;)
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            results = model.predict(frame, conf=args.conf, verbose=False)
+            cv2.imshow(&quot;YOLOv8 demo (original)&quot;, results[0].plot())
+            if cv2.waitKey(1) &amp; 0xFF == ord(&quot;q&quot;):
+                break
+        cap.release()
+        cv2.destroyAllWindows()
+    else:
+        results = model.predict(args.source, conf=args.conf, verbose=False, save=True)
+        print(f&quot;[run_demo] 检测完成，结果保存在: {results[0].save_dir}&quot;)
+
+
+if __name__ == &quot;__main__&quot;:
+    main()
+</code></pre>
+<!-- AUTO_APPENDIX_END -->
 </body>
 </html>

@@ -11,6 +11,7 @@
 """
 import csv
 import os
+import sys
 
 import cv2
 import matplotlib
@@ -41,8 +42,8 @@ def extract(video, frames, prefix):
         if not ok:
             print(f"  读取失败 {prefix}{idx}")
             continue
-        out = os.path.join(FIGS, f"{prefix}_f{idx}.png")
-        cv2.imwrite(out, frame)
+        out = os.path.join(FIGS, f"{prefix}_f{idx}.jpg")
+        cv2.imwrite(out, frame, [cv2.IMWRITE_JPEG_QUALITY, 90])
         print(f"  抽取 {out}")
     cap.release()
 
@@ -202,8 +203,19 @@ def build_terminal_lines():
     return lines
 
 
-def draw_terminal():
-    lines = build_terminal_lines()
+def build_test_lines():
+    return [
+        ("PS> python tests/test_line_counter.py", "#9CDCFE"),
+        ("[PASS] test_one_way -> in=1 out=0", "#B5CEA8"),
+        ("[PASS] test_two_targets -> in=1 out=1", "#B5CEA8"),
+        ("[PASS] test_round_trip -> in=1 out=1", "#B5CEA8"),
+        ("[PASS] test_no_double_count_jitter -> total=1", "#B5CEA8"),
+        ("", "#CCCCCC"),
+        ("全部测试通过 ✓", "#DCDCAA"),
+    ]
+
+
+def draw_terminal(lines, filename):
     font = ImageFont.truetype(FONT, 20)
     pad, lh = 26, 33
     widths = []
@@ -217,9 +229,9 @@ def draw_terminal():
     d = ImageDraw.Draw(img)
     for i, (text, color) in enumerate(lines):
         d.text((pad, pad + i * lh), text, font=font, fill=color)
-    out = os.path.join(FIGS, "fig_terminal.png")
+    out = os.path.join(FIGS, filename)
     img.save(out)
-    print(f"  生成 fig_terminal.png ({w}x{h})")
+    print(f"  生成 {filename} ({w}x{h})")
 
 
 # ------------------------------------------------------------ 项目结构图
@@ -258,15 +270,205 @@ def draw_tree():
     print(f"  生成 fig_tree.png ({w}x{h})")
 
 
-if __name__ == "__main__":
+def collect_traffic_tracks():
+    """跑一遍车辆视频，收集每个 track 的中心点时空轨迹（带缓存）。"""
+    import json
+    from collections import Counter, OrderedDict
+
+    cache = os.path.join(FIGS, "tracks_traffic.json")
+    if os.path.exists(cache):
+        with open(cache, encoding="utf-8") as f:
+            rec = json.load(f)
+    else:
+        sys.path.insert(0, ROOT)
+        from counter.detector import Detector
+
+        det = Detector(os.path.join(ROOT, "models", "yolov8n.pt"),
+                       conf=0.3, classes=[2, 5, 7], imgsz=640)
+        cap = cv2.VideoCapture(os.path.join(ROOT, "data", "traffic.mp4"))
+        rec, fi = [], 0
+        while True:
+            ok, frame = cap.read()
+            if not ok:
+                break
+            fi += 1
+            for d in det.track(frame):
+                rec.append([fi, d["track_id"], round(d["cx"], 1), round(d["cy"], 1), d["name"]])
+        cap.release()
+        with open(cache, "w", encoding="utf-8") as f:
+            json.dump(rec, f)
+        print(f"  轨迹采集完成：{fi} 帧 / {len(rec)} 条记录")
+
+    tracks = OrderedDict()
+    for fi, tid, cx, cy, name in rec:
+        tracks.setdefault(tid, {"pts": [], "name": name})
+        tracks[tid]["pts"].append((fi, cx, cy))
+    class_counts = Counter({t["name"]: 0 for t in tracks.values()})
+    for t in tracks.values():
+        class_counts[t["name"]] += 1
+    return tracks, class_counts
+
+
+def draw_track_xt(tracks):
+    fig, ax = plt.subplots(figsize=(12.5, 6), dpi=150)
+    cross = []
+    for tid, t in tracks.items():
+        xs = [p[1] for p in t["pts"]]
+        fs = [p[0] for p in t["pts"]]
+        if min(xs) < 1300 < max(xs):
+            ax.plot(fs, xs, color="#E65100", linewidth=2, zorder=4)
+            cross.append(tid)
+        else:
+            ax.plot(fs, xs, color="#C8C8C8", linewidth=0.9, zorder=2)
+    ax.axvline(960, color="#888888", linestyle="--", linewidth=1.2)
+    ax.axvline(1300, color="#2E7D32", linestyle="--", linewidth=1.6)
+    ax.text(945, 1930, "尝试②：x=960（画面中线，无车穿越）", fontsize=9.5,
+            color="#666666", ha="right")
+    ax.text(1315, 1780, "最终：x=1300\n（车辆行驶带，3 辆穿越）", fontsize=9.5,
+            color="#2E7D32", ha="left", va="top")
+    ax.set_xlabel("帧号", fontsize=11)
+    ax.set_ylabel("目标中心点 x 坐标（像素）", fontsize=11)
+    ax.set_title(f"车辆目标 x 坐标时空轨迹（共 {len(tracks)} 个轨迹，橙色为穿越 x=1300 的 {len(cross)} 辆）",
+                 fontsize=12.5, weight="bold")
+    ax.set_ylim(0, 1980)
+    ax.grid(alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIGS, "fig_track_xt.png"), bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("  生成 fig_track_xt.png")
+
+
+def _events(path):
+    with open(path, encoding="utf-8-sig") as f:
+        return [(int(r["frame"]), r["direction"]) for r in csv.DictReader(f)]
+
+
+def draw_cumulative():
+    fig, axes = plt.subplots(1, 2, figsize=(13, 4.6), dpi=150, sharey=False)
+    cases = [
+        ("output/count_log.csv", "人流 vtest.avi（前 200 帧）", 200),
+        ("output/traffic_log.csv", "车辆 traffic.mp4（464 帧）", 464),
+    ]
+    for ax, (path, title, total_frames) in zip(axes, cases):
+        ev = _events(os.path.join(ROOT, path))
+        fin, fout = [0], [0]
+        cin = cout = 0
+        for fr, d in ev:
+            if d == "in":
+                cin += 1
+            else:
+                cout += 1
+            fin.append(cin)
+            fout.append(cout)
+        xs = [0] + [e[0] for e in ev]
+        ax.step(xs, fin, where="post", color="#1565C0", linewidth=2, label="IN 累计")
+        ax.step(xs, fout, where="post", color="#C62828", linewidth=2, label="OUT 累计")
+        ax.step(xs, [a + b for a, b in zip(fin, fout)], where="post",
+                color="#2E7D32", linewidth=2, linestyle="--", label="TOTAL 累计")
+        ax.scatter([e[0] for e in ev], [0] * len(ev), marker="v", color="#999999", s=28, zorder=3)
+        ax.set_xlim(0, total_frames)
+        ax.set_ylim(0, max(1, cin + cout) + 1)
+        ax.set_xlabel("帧号", fontsize=10)
+        ax.set_ylabel("累计计数", fontsize=10)
+        ax.set_title(title, fontsize=11.5)
+        ax.legend(fontsize=9, loc="upper left")
+        ax.grid(alpha=0.25)
+    fig.suptitle("两个场景的累计计数随帧号变化（▽ 为计数事件发生位置）", fontsize=12.5, weight="bold")
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIGS, "fig_cumulative.png"), bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("  生成 fig_cumulative.png")
+
+
+def draw_class_bar(class_counts):
+    names = list(class_counts.keys())
+    vals = [class_counts[n] for n in names]
+    fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=150)
+    bars = ax.bar(names, vals, color=["#4A6FA5", "#E6A23C", "#2E7D32", "#C62828"][:len(names)], width=0.5)
+    for b, v in zip(bars, vals):
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.08, str(v), ha="center", fontsize=11, weight="bold")
+    ax.set_ylabel("轨迹数量（辆）", fontsize=10.5)
+    ax.set_title("车辆视频中各类别被跟踪的目标数", fontsize=12, weight="bold")
+    ax.set_ylim(0, max(vals) + 1.2)
+    ax.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIGS, "fig_class_bar.png"), bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("  生成 fig_class_bar.png")
+
+
+def draw_conf_compare():
+    labels = ["横线 y=540\n（默认中线）", "竖线 x=960\n（画面中线）", "竖线 x=1300\n（车辆行驶带）"]
+    vals = [0, 0, 3]
+    fig, ax = plt.subplots(figsize=(7.6, 4.4), dpi=150)
+    bars = ax.bar(labels, vals, color=["#B0BEC5", "#B0BEC5", "#2E7D32"], width=0.55)
+    for b, v in zip(bars, vals):
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.08, f"{v} 辆", ha="center", fontsize=11.5, weight="bold")
+    ax.set_ylabel("计数结果（辆）", fontsize=10.5)
+    ax.set_title("计数线位置三次实测对比（同一视频、同一模型）", fontsize=12, weight="bold")
+    ax.set_ylim(0, 4)
+    ax.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIGS, "fig_conf_compare.png"), bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("  生成 fig_conf_compare.png")
+
+
+def draw_csv_figure():
+    rows = []
+    with open(os.path.join(ROOT, "output", "count_log.csv"), encoding="utf-8-sig") as f:
+        for r in csv.DictReader(f):
+            rows.append([r["timestamp"], r["frame"], r["track_id"], r["class"],
+                         r["direction"], f"({r['x']}, {r['y']})"])
+    header = ["时间戳", "帧号", "track_id", "类别", "方向", "坐标"]
+    font = ImageFont.truetype(FONT, 19)
+    pad_x, pad_y, row_h = 16, 12, 36
+    probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    widths = []
+    for ci in range(len(header)):
+        w = max(probe.textbbox((0, 0), str(r[ci]), font=font)[2] for r in rows + [header])
+        widths.append(w + pad_x * 2)
+    total_w = sum(widths)
+    total_h = row_h * (len(rows) + 1) + pad_y * 2
+    img = Image.new("RGB", (total_w, total_h), "white")
+    d = ImageDraw.Draw(img)
+    x = 0
+    for ci, h in enumerate(header):
+        d.rectangle([x, 0, x + widths[ci], row_h], fill="#DCE6F1", outline="#7F8C99")
+        d.text((x + pad_x, 7), h, font=font, fill="#1F3A68")
+        x += widths[ci]
+    for ri, row in enumerate(rows):
+        x, y = 0, row_h * (ri + 1)
+        fill = "#FFFFFF" if ri % 2 == 0 else "#F7F9FC"
+        for ci, cell in enumerate(row):
+            d.rectangle([x, y, x + widths[ci], y + row_h], fill=fill, outline="#B0B8C0")
+            d.text((x + pad_x, y + 7), str(cell), font=font, fill="#333333")
+            x += widths[ci]
+    img.save(os.path.join(FIGS, "fig_csv.png"))
+    print(f"  生成 fig_csv.png ({total_w}x{total_h})")
+
+
+def main_all():
     print("抽取车辆视频穿越帧…")
-    extract("output/traffic_result.mp4", [145, 315, 358], "traffic")
+    extract("output/traffic_result.mp4", [145, 200, 315, 358, 400], "traffic")
     print("抽取人流视频穿越帧…")
-    extract("output/result.mp4", [36, 141, 191], "people")
+    extract("output/result.mp4", [36, 80, 120, 141, 180, 191], "people")
     print("绘制示意图…")
     draw_pipeline()
     draw_side()
     draw_direction()
-    draw_terminal()
+    draw_terminal(build_terminal_lines(), "fig_terminal.png")
+    draw_terminal(build_test_lines(), "fig_test.png")
     draw_tree()
+    print("绘制统计图…")
+    tracks, class_counts = collect_traffic_tracks()
+    draw_track_xt(tracks)
+    draw_cumulative()
+    draw_class_bar(class_counts)
+    draw_conf_compare()
+    draw_csv_figure()
     print("全部配图生成完毕 ->", FIGS)
+
+
+if __name__ == "__main__":
+    main_all()

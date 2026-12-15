@@ -130,12 +130,12 @@ yolov8_counting_system/
 
 完整实验报告提供两种格式：
 
-- Word 版：`report/实验报告-基于YOLOv8的跨线目标计数系统.docx`（A4 版式、宋体正文、13 张配图、8 张表格）
+- Word 版：`report/实验报告-基于YOLOv8的跨线目标计数系统.docx`（A4 版式、宋体正文、24 张配图、8 张表格、附录 A 附全部 539 行源码）
 - HTML 版：[report/report.html](report/report.html)（浏览器打开即可，内容与 Word 版一致）
 
-报告内含系统数据流图、跨线计数原理示意图、去抖冷却状态机、车辆/人流各阶段穿越帧截图、实际终端运行输出、项目结构图，以及环境配置踩坑与计数线调参的完整排查记录。
+报告内含系统数据流图、跨线计数原理示意图、去抖冷却状态机、车辆/人流多帧穿越截图、轨迹时空图、累计计数曲线、类别分布、计数线调参对比、实际终端运行输出、项目结构图，以及环境配置踩坑与计数线调参的完整排查记录；附录 A 收录 `app.py`、`counter/` 全部模块、单元测试与 `run_demo.py` 源码。
 
-配图与文档的生成脚本在 `report/` 下：`make_figures.py`（批量生成 13 张配图）、`polish_docx.py`（docx 中文排版精修）。
+配图与文档的生成脚本在 `report/` 下：`make_figures.py`（批量生成 24 张配图）、`build_appendix.py`（把源码写入附录）、`polish_docx.py`（docx 中文排版精修）、`verify_docx.py`（排版校验）。
 
 ## 参考
 

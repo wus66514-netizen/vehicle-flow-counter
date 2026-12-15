@@ -183,6 +183,16 @@ def main(src, dst):
             para.alignment = WD_ALIGN_PARAGRAPH.CENTER
             para.paragraph_format.first_line_indent = Pt(0)
             continue
+        # 代码块（附录源码）：等宽字体、紧凑行距、不缩进
+        if name.startswith("Source Code"):
+            para.paragraph_format.first_line_indent = Pt(0)
+            para.paragraph_format.left_indent = Cm(0.3)
+            para.paragraph_format.line_spacing = 1.0
+            para.paragraph_format.space_before = Pt(0)
+            para.paragraph_format.space_after = Pt(0)
+            for r in para.runs:
+                set_run_font(r, "Consolas", SONG, 8)
+            continue
         # 正文
         if name in body_styles and text and not name.startswith("Heading"):
             if para.style.name != "Source Code":
