@@ -380,21 +380,40 @@ def draw_cumulative():
     print("  生成 fig_cumulative.png")
 
 
-def draw_class_bar(class_counts):
-    names = list(class_counts.keys())
-    vals = [class_counts[n] for n in names]
-    fig, ax = plt.subplots(figsize=(7.2, 4.4), dpi=150)
-    bars = ax.bar(names, vals, color=["#4A6FA5", "#E6A23C", "#2E7D32", "#C62828"][:len(names)], width=0.5)
-    for b, v in zip(bars, vals):
-        ax.text(b.get_x() + b.get_width() / 2, v + 0.08, str(v), ha="center", fontsize=11, weight="bold")
-    ax.set_ylabel("轨迹数量（辆）", fontsize=10.5)
-    ax.set_title("车辆视频中各类别被跟踪的目标数", fontsize=12, weight="bold")
-    ax.set_ylim(0, max(vals) + 1.2)
-    ax.grid(axis="y", alpha=0.25)
+def draw_detect_stats(tracks):
+    """逐帧检出目标数曲线 + 轨迹持续帧数分布。"""
+    import numpy as np
+
+    per_frame = {}
+    lengths = []
+    for t in tracks.values():
+        lengths.append(len(t["pts"]))
+        for fi, _, _ in t["pts"]:
+            per_frame[fi] = per_frame.get(fi, 0) + 1
+    frames = sorted(per_frame)
+    counts = [per_frame[f] for f in frames]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.4), dpi=150,
+                                   gridspec_kw={"width_ratios": [1.7, 1]})
+    ax1.fill_between(frames, counts, color="#4A6FA5", alpha=0.28)
+    ax1.plot(frames, counts, color="#1F3A68", linewidth=1.2)
+    ax1.set_xlabel("帧号", fontsize=10)
+    ax1.set_ylabel("该帧检出目标数（个）", fontsize=10)
+    ax1.set_title(f"逐帧检出目标数（共 {len(frames)} 帧有目标，峰值 {max(counts)} 个）",
+                  fontsize=11)
+    ax1.grid(alpha=0.25)
+
+    ax2.hist(lengths, bins=range(1, max(lengths) + 3), color="#7FA7D1",
+             edgecolor="#1F3A68", linewidth=0.6)
+    ax2.set_xlabel("轨迹持续帧数", fontsize=10)
+    ax2.set_ylabel("轨迹条数", fontsize=10)
+    ax2.set_title(f"轨迹持续帧数分布（共 {len(lengths)} 条，中位数 {int(np.median(lengths))} 帧）",
+                  fontsize=11)
+    ax2.grid(axis="y", alpha=0.25)
     fig.tight_layout()
-    fig.savefig(os.path.join(FIGS, "fig_class_bar.png"), bbox_inches="tight", facecolor="white")
+    fig.savefig(os.path.join(FIGS, "fig_detect_stats.png"), bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    print("  生成 fig_class_bar.png")
+    print("  生成 fig_detect_stats.png")
 
 
 def draw_conf_compare():
@@ -464,7 +483,7 @@ def main_all():
     tracks, class_counts = collect_traffic_tracks()
     draw_track_xt(tracks)
     draw_cumulative()
-    draw_class_bar(class_counts)
+    draw_detect_stats(tracks)
     draw_conf_compare()
     draw_csv_figure()
     print("全部配图生成完毕 ->", FIGS)
