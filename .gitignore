@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# ultralytics 默认输出目录
+runs/
+
+# 运行生成的大视频（可由代码重新生成，避免仓库臃肿）
+output/*.mp4
+
+# 系统文件
+.DS_Store
+Thumbs.db

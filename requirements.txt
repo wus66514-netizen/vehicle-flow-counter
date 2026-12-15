@@ -1,0 +1,5 @@
+# 基于 ai_project_env (Python 3.11) 验证可用的版本
+ultralytics==8.4.98
+opencv-python==5.0.0.93
+numpy>=1.24
+scipy>=1.10

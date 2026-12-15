@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>基于 YOLOv8 的跨线目标计数系统 实验报告</title>
+<style>
+  body { font-family: "Microsoft YaHei", "SimSun", sans-serif; line-height: 1.8; color: #222; max-width: 900px; margin: 0 auto; padding: 20px; }
+  h1 { text-align: center; font-size: 22px; }
+  h2 { font-size: 18px; border-left: 4px solid #2c7be5; padding-left: 10px; margin-top: 28px; }
+  h3 { font-size: 16px; margin-top: 20px; }
+  p { text-indent: 2em; margin: 8px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 14px; }
+  th, td { border: 1px solid #555; padding: 6px 10px; text-align: left; }
+  th { background: #eef4ff; }
+  code { background: #f4f4f4; padding: 1px 5px; border-radius: 3px; font-family: Consolas, monospace; font-size: 13px; }
+  pre { background: #f6f8fa; padding: 12px; border-radius: 4px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+  .caption { text-align: center; font-size: 13px; color: #555; margin-top: 4px; }
+  img { max-width: 100%; border: 1px solid #ccc; }
+  .meta { text-align: center; color: #555; font-size: 14px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<h1>基于 YOLOv8 的跨线目标计数系统 实验报告</h1>
+<div class="meta">计算机视觉课程实践 · 开源项目功能扩展</div>
+
+<h2>一、实验目的</h2>
+<p>本实验选取计算机视觉领域的开源目标检测项目 Ultralytics YOLOv8，在阅读其文档、完成环境配置并成功运行原项目的基础上，自主设计并实现一个具有实际功能的小型应用——跨线目标计数系统。该系统能够对视频或摄像头画面中的车辆、行人等目标进行双向计数（进入/离开），并实时可视化统计结果。实验要求在原开源项目之上完成具体的功能扩展，而非仅运行原有示例程序。</p>
+
+<h2>二、实验环境</h2>
+<table>
+  <tr><th>项目</th><th>配置</th></tr>
+  <tr><td>操作系统</td><td>Windows 10 64 位</td></tr>
+  <tr><td>Python 版本</td><td>3.11.15（Anaconda 虚拟环境 ai_project_env）</td></tr>
+  <tr><td>深度学习框架</td><td>PyTorch 2.13.0（CPU 版，无独立显卡）</td></tr>
+  <tr><td>目标检测库</td><td>ultralytics 8.4.98（YOLOv8）</td></tr>
+  <tr><td>图像处理</td><td>opencv-python 5.0.0</td></tr>
+  <tr><td>跟踪依赖</td><td>lap 0.5.14（ByteTrack 所需，ultralytics 自动安装）</td></tr>
+  <tr><td>模型权重</td><td>yolov8n.pt（6.2 MB，COCO 预训练）</td></tr>
+</table>
+<div class="caption">表 1 实验环境配置</div>
+
+<h2>三、开源项目选型与介绍</h2>
+<p>本次选用的开源项目是 <strong>Ultralytics YOLOv8</strong>（GitHub 地址：<code>https://github.com/ultralytics/ultralytics</code>）。YOLO 系列是目前工业界应用最广的单阶段目标检测算法，YOLOv8 在精度和速度上都有不错的表现，并且官方提供了封装良好的 Python API，几行代码即可完成检测、跟踪、训练等操作，非常适合作为二次开发的基础。</p>
+<p>选择 YOLOv8 主要基于三点考虑：一是文档齐全、社区活跃，遇到问题容易查到解决方案；二是它内置了 ByteTrack 多目标跟踪器，调用 <code>model.track()</code> 即可获得每个目标的稳定 track_id，这是做计数的前提；三是 <code>yolov8n</code>（nano 版本）模型很小，在纯 CPU 上也能达到接近实时的帧率，符合本机无独立显卡的硬件条件。</p>
+
+<h2>四、环境配置过程与踩坑记录</h2>
+<p>环境配置是本次实验第一个真正的"拦路虎"，原以为 <code>pip install</code> 就能搞定，实际却踩了三个坑，下面逐一记录。</p>
+
+<h3>4.1 模型权重下载失败</h3>
+<p>ultralytics 首次加载模型时会自动从 GitHub Release 下载 <code>yolov8n.pt</code>。但直接运行 <code>YOLO('yolov8n.pt')</code> 时反复报错：<code>curl: (35) schannel: failed to receive handshake, SSL/TLS connection failed</code>。我一开始以为是网络临时抖动，重试了好几次，结果都是一样的 TLS 握手失败——这才意识到是本机网络对 GitHub 的 HTTPS 连接存在干扰，并非偶发问题。</p>
+<p>于是我换用 HuggingFace 镜像 <code>hf-mirror.com</code> 下载，结果返回了 <code>502 Bad Gateway</code>，镜像站当时恰好不可用。最后我尝试了 GitHub 代理 <code>gh-proxy.com</code>，把官方下载地址套在代理前缀后面，终于成功下载到 6.2 MB 的权重文件，放到项目的 <code>models/</code> 目录下，之后代码里直接引用本地路径，不再依赖在线下载。</p>
+<pre>https://gh-proxy.com/https://github.com/ultralytics/assets/releases/download/v8.4.0/yolov8n.pt</pre>
+
+<h3>4.2 OpenMP 运行时冲突</h3>
+<p>权重就位后，第一次运行主程序又报了一个错：<code>OMP: Error #15: Initializing libiomp5md.dll, but found libiomp5md.dll already initialized</code>。查资料后才明白，Anaconda 环境里 numpy、torch、opencv 各自打包了一份 OpenMP 运行时库 <code>libiomp5md.dll</code>，程序启动时多份库冲突了。解决办法是在代码最开头（导入任何第三方库之前）设置环境变量 <code>KMP_DUPLICATE_LIB_OK=TRUE</code>，允许重复加载。为了让交付的代码用户拿到就能直接跑，我把这行写进了 <code>app.py</code> 和 <code>run_demo.py</code> 的顶部，而不是让用户每次手动设置环境变量。</p>
+
+<h3>4.3 ByteTrack 缺少 lap 依赖</h3>
+<p>调用 <code>model.track()</code> 时，ultralytics 提示缺少 <code>lap</code> 包并尝试自动安装。好在自动安装成功了（<code>lap==0.5.14</code>），没有额外手动处理。这一步也让我确认了跟踪功能的依赖是完整的。</p>
+
+<h2>五、原项目运行验证</h2>
+<p>在做功能扩展之前，我先用原项目的标准 API 写了一个最小示例 <code>run_demo.py</code>，验证环境确实跑通了。该脚本加载 <code>yolov8n.pt</code>，对输入图片、视频或摄像头逐帧调用 <code>model.predict()</code>，并把检测结果用 <code>results[0].plot()</code> 绘制后显示/保存。</p>
+<p>验证方式是用一张随机噪声图做推理：模型成功加载，前向推理正常返回（随机图中没有真实目标，检出 0 个框属于正常现象），说明"权重加载 → 模型推理 → 结果解析"这条原项目链路是通的。</p>
+
+<h2>六、功能扩展：跨线计数系统的设计与实现</h2>
+
+<h3>6.1 系统总体架构</h3>
+<p>系统在原项目"目标检测"能力之上，增加了多目标跟踪、虚拟计数线、穿越判定、方向判别、去抖冷却、可视化叠加和结果落盘等模块。整体数据流为：</p>
+<pre>视频帧 → YOLOv8 检测 → ByteTrack 跟踪(分配track_id) → 跨线计数判定 → 可视化叠加 → 输出视频 + CSV 日志</pre>
+
+<h3>6.2 核心算法：跨线计数</h3>
+<p>这是本项目自主实现的核心。算法分为四步，对应下表：</p>
+<table>
+  <tr><th>步骤</th><th>方法</th><th>说明</th></tr>
+  <tr><td>1. 侧别判断</td><td>叉积 cross = (B.x−A.x)·(P.y−A.y) − (B.y−A.y)·(P.x−A.x)</td><td>对计数线 AB 和目标中心点 P，cross 的正负表示 P 落在线的哪一侧</td></tr>
+  <tr><td>2. 穿越检测</td><td>比较上一帧与当前帧的侧别</td><td>若上一帧 side=1、当前帧 side=−1（异号），判定目标穿越了计数线</td></tr>
+  <tr><td>3. 方向判断</td><td>位移向量与线法向的点积</td><td>穿越瞬间，取目标最近位移向量 move，与线的法向 normal 做点积；正为 IN，负为 OUT</td></tr>
+  <tr><td>4. 去抖冷却</td><td>穿越后置 counted=True 并启动冷却帧数</td><td>冷却期内同一目标不再计数，防止它在线附近抖动被反复统计；冷却结束后允许往返再次计数</td></tr>
+</table>
+<div class="caption">表 2 跨线计数算法原理</div>
+<p>需要特别说明的是方向判断。我最初想用"目标前后中心点 y 坐标的增减"来直接定方向，但这种做法只对横线有效，换竖线或斜线就不通用了。后来改成用位移向量在计数线法向上的投影来判断方向，这样无论计数线是什么角度都能正确区分进出，代码也更简洁。</p>
+
+<h3>6.3 模块划分</h3>
+<table>
+  <tr><th>模块文件</th><th>职责</th><th>是否为扩展</th></tr>
+  <tr><td><code>counter/detector.py</code></td><td>封装 YOLOv8，提供 detect / track 能力，返回统一格式的检测列表</td><td>对原项目的调用封装</td></tr>
+  <tr><td><code>counter/line_counter.py</code></td><td>跨线计数核心算法：侧别判断、穿越检测、方向判别、冷却去抖</td><td><strong>自主实现</strong></td></tr>
+  <tr><td><code>counter/visualizer.py</code></td><td>在帧上叠加计数线、检测框、轨迹、统计面板、FPS</td><td><strong>自主实现</strong></td></tr>
+  <tr><td><code>counter/utils.py</code></td><td>把每次计数事件写入 CSV 日志</td><td><strong>自主实现</strong></td></tr>
+  <tr><td><code>app.py</code></td><td>主程序入口，串联各模块，处理命令行参数</td><td><strong>自主实现</strong></td></tr>
+</table>
+<div class="caption">表 3 模块职责划分</div>
+
+<h2>七、实验与结果</h2>
+
+<h3>7.1 计数算法单元测试</h3>
+<p>在接入真实视频之前，我先写了单元测试 <code>tests/test_line_counter.py</code>，用合成的轨迹白盒验证算法正确性，覆盖四个关键场景：</p>
+<table>
+  <tr><th>测试用例</th><th>验证目标</th><th>结果</th></tr>
+  <tr><td>test_one_way</td><td>单向穿越计 1 次</td><td>通过（in=1, out=0）</td></tr>
+  <tr><td>test_two_targets</td><td>两个目标反向穿越分别计入 in/out</td><td>通过（in=1, out=1）</td></tr>
+  <tr><td>test_round_trip</td><td>同一目标往返，冷却结束后各计一次</td><td>通过（in=1, out=1）</td></tr>
+  <tr><td>test_no_double_count_jitter</td><td>线附近抖动不重复计数</td><td>通过（total=1）</td></tr>
+</table>
+<div class="caption">表 4 单元测试结果（全部通过）</div>
+<p>四个用例全部通过，说明核心计数逻辑（包括最容易出 bug 的去抖和往返场景）是正确的，这给后面接真实视频打下了底。</p>
+
+<h3>7.2 人流计数实验</h3>
+<p>测试视频使用 OpenCV 自带的经典人流片段 <code>vtest.avi</code>（768×576，10 fps），只统计 person 类别（<code>--classes 0</code>），计数线取画面中间横线。取前 200 帧运行，结果如下：</p>
+<table>
+  <tr><th>指标</th><th>数值</th></tr>
+  <tr><td>处理帧数</td><td>200</td></tr>
+  <tr><td>进入 IN</td><td>2</td></tr>
+  <tr><td>离开 OUT</td><td>4</td></tr>
+  <tr><td>总计 TOTAL</td><td>6</td></tr>
+  <tr><td>计数事件帧号</td><td>36, 39, 61, 141, 191, 196</td></tr>
+</table>
+<div class="caption">表 5 人流计数结果（vtest.avi）</div>
+<p>CSV 日志中记录的穿越点 y 坐标都集中在 285~289，而计数线正好在 y=288（画面中线），说明算法对穿越位置的判定是准确的。</p>
+
+<h3>7.3 车辆计数实验</h3>
+<p>测试视频使用一段公园道路车流片段 <code>traffic.mp4</code>（1920×1080，30 fps，15 秒），统计 car/bus/truck（<code>--classes 2,5,7</code>）。完整 464 帧运行结果：</p>
+<table>
+  <tr><th>指标</th><th>数值</th></tr>
+  <tr><td>处理帧数</td><td>464</td></tr>
+  <tr><td>进入 IN</td><td>3</td></tr>
+  <tr><td>离开 OUT</td><td>0</td></tr>
+  <tr><td>总计 TOTAL</td><td>3</td></tr>
+  <tr><td>计数事件帧号</td><td>145, 315, 358</td></tr>
+  <tr><td>平均 FPS</td><td>约 18（CPU 推理，1080p）</td></tr>
+</table>
+<div class="caption">表 6 车辆计数结果（traffic.mp4）</div>
+<p style="text-align:center;"><img src="../output/screenshot_traffic.jpg" alt="车辆计数运行截图"><br>图 1 车辆计数运行截图（左上角为实时统计面板，绿色竖线为计数线）</p>
+
+<h3>7.4 性能</h3>
+<table>
+  <tr><th>测试场景</th><th>分辨率</th><th>推理设备</th><th>平均 FPS</th></tr>
+  <tr><td>人流 vtest</td><td>768×576</td><td>CPU</td><td>约 14</td></tr>
+  <tr><td>车辆 traffic</td><td>1920×1080</td><td>CPU</td><td>约 18</td></tr>
+</table>
+<div class="caption">表 7 运行性能（无独立显卡，纯 CPU）</div>
+<p>在纯 CPU 环境下两个场景都能达到 14~18 FPS，基本满足实时演示需求。如果使用 GPU 或换用更小的输入尺寸，帧率还会进一步提升。</p>
+
+<h2>八、问题分析与调优</h2>
+<p>车辆计数实验中遇到了一个让我反复排查的问题，这里完整记录排查思路。</p>
+<p><strong>现象：</strong>第一次跑 <code>traffic.mp4</code> 时，默认计数线是画面中间的横线（y=540），结果跑完 464 帧计数为 0。</p>
+<p><strong>主观推测：</strong>我第一反应是模型没检测到车——可能 1080p 下车太小，或者置信度阈值太高。于是我把 <code>--conf</code> 从 0.35 降到 0.25 重跑，结果还是 0。</p>
+<p><strong>客观验证：</strong>猜测没解决问题，我决定写一个诊断脚本，逐帧打印检测到的车辆坐标。打印出来一看，车辆其实都被正常检测到了，只是它们的 y 坐标全部集中在 640~676 之间（画面下半部分），而且基本是水平移动——也就是说，车在 y≈660 的车道上横着开，根本不会去穿越 y=540 的横线。问题不在检测，在计数线的位置和方向选错了。</p>
+<p><strong>第一次调整：</strong>把计数线改成竖线放在画面中间 x=960。重跑，结果还是 0。我又打印了完整的轨迹（按 track_id 分组，看每辆车 x 坐标的起止范围），这才发现这个视频是双向道路的俯视视角：左车道的车 x 都在 430~590，右车道的车 x 都在 1060~1850，中间 x≈600~1060 是绿化带，没有任何一辆车的轨迹跨越 x=960。所以竖线放中间照样没车穿。</p>
+<p><strong>第二次调整：</strong>既然右车道的车在 x≈1060~1850 之间从右往左行驶，我统计了哪条竖线被最多车辆的轨迹跨越，发现 x=1300 处有 4 辆车的轨迹经过。把计数竖线放到 x=1300 后重跑，成功计数 3 辆，与轨迹分析完全吻合。</p>
+<p><strong>小结：</strong>这次排查让我意识到，计数线的位置不是随便画的，必须落在目标实际运动的路径上。为此我在 <code>app.py</code> 里保留了 <code>--line</code> 参数，让用户可以根据具体场景灵活配置计数线坐标，这也成了系统一个实用的特性。</p>
+
+<h2>九、总结</h2>
+<p>本次实验完成了从开源项目选型、环境配置、原项目验证，到自主功能扩展、调试验证的完整流程。最终交付的跨线目标计数系统在原 YOLOv8 检测能力之上，实现了虚拟计数线、方向判别、去抖冷却、实时可视化和结果落盘等扩展功能，并在人流和车辆两个场景下验证通过。</p>
+<p>实验中最大的收获不是代码本身，而是排查问题的思路：遇到计数为零时，没有停留在"模型不行"的主观猜测上，而是通过打印诊断信息、分析轨迹数据，一步步定位到计数线位置这个真正的根因。后续如果继续完善，可以考虑支持多条计数线、按类别分别统计、以及用更轻量的模型或 TensorRT 加速来进一步提升帧率。</p>
+
+<h2>十、交付物清单</h2>
+<table>
+  <tr><th>交付物</th><th>说明</th></tr>
+  <tr><td>GitHub 项目地址</td><td>见仓库提交（含全部代码、README、实验报告）</td></tr>
+  <tr><td>源代码</td><td>app.py、run_demo.py、counter/ 模块、tests/ 单元测试</td></tr>
+  <tr><td>运行演示</td><td>output/traffic_result.mp4、output/result.mp4（带标注的结果视频）及截图</td></tr>
+  <tr><td>实验报告</td><td>report/report.html（本文件，可直接粘贴到 Word）</td></tr>
+  <tr><td>计数日志</td><td>output/count_log.csv、output/traffic_log.csv</td></tr>
+</table>
+<div class="caption">表 8 交付物清单</div>
+
+</body>
+</html>
