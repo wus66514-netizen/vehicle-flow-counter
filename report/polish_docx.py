@@ -151,8 +151,9 @@ def main(src, dst):
     for para in doc.paragraphs:
         text = para.text.strip()
         name = para.style.name if para.style else ""
-        # 副标题行居中
-        if text.startswith("计算机视觉课程实践"):
+        # 副标题行 / 封面信息行居中
+        if (text.startswith("计算机视觉课程实践") or text.startswith("姓名：")
+                or text.startswith("GitHub 仓库")):
             para.alignment = WD_ALIGN_PARAGRAPH.CENTER
             ppr = para._p.get_or_add_pPr()
             ind = ppr.find(qn("w:ind"))

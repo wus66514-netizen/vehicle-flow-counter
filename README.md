@@ -112,6 +112,7 @@ yolov8_counting_system/
 ├── models/
 │   └── yolov8n.pt          # 模型权重（需自行下载）
 ├── data/                   # 测试视频
+├── demo/                   # 演示视频（720p，可直接播放）
 ├── output/                 # 输出视频、CSV、截图
 └── report/
     └── report.html         # 实验报告
