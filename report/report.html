@@ -67,6 +67,7 @@
 <h3>6.1 系统总体架构</h3>
 <p>系统在原项目"目标检测"能力之上，增加了多目标跟踪、虚拟计数线、穿越判定、方向判别、去抖冷却、可视化叠加和结果落盘等模块。整体数据流为：</p>
 <pre>视频帧 → YOLOv8 检测 → ByteTrack 跟踪(分配track_id) → 跨线计数判定 → 可视化叠加 → 输出视频 + CSV 日志</pre>
+<p style="text-align:center;"><img src="../output/figs/fig_pipeline.png" alt="系统数据流"><br>图 1 系统数据流与模块结构</p>
 
 <h3>6.2 核心算法：跨线计数</h3>
 <p>这是本项目自主实现的核心。算法分为四步，对应下表：</p>
@@ -78,6 +79,8 @@
   <tr><td>4. 去抖冷却</td><td>穿越后置 counted=True 并启动冷却帧数</td><td>冷却期内同一目标不再计数，防止它在线附近抖动被反复统计；冷却结束后允许往返再次计数</td></tr>
 </table>
 <div class="caption">表 2 跨线计数算法原理</div>
+<p style="text-align:center;"><img src="../output/figs/fig_side.png" alt="侧别判断示意"><br>图 2 侧别判断示意图（叉积符号区分目标位于计数线哪一侧）</p>
+<p style="text-align:center;"><img src="../output/figs/fig_direction.png" alt="方向判断与状态机"><br>图 3 方向判断（位移在法向上的投影）与去抖冷却状态机</p>
 <p>需要特别说明的是方向判断。我最初想用"目标前后中心点 y 坐标的增减"来直接定方向，但这种做法只对横线有效，换竖线或斜线就不通用了。后来改成用位移向量在计数线法向上的投影来判断方向，这样无论计数线是什么角度都能正确区分进出，代码也更简洁。</p>
 
 <h3>6.3 模块划分</h3>
@@ -90,6 +93,7 @@
   <tr><td><code>app.py</code></td><td>主程序入口，串联各模块，处理命令行参数</td><td><strong>自主实现</strong></td></tr>
 </table>
 <div class="caption">表 3 模块职责划分</div>
+<p style="text-align:center;"><img src="../output/figs/fig_tree.png" alt="项目结构" width="480"><br>图 4 项目文件结构与模块组织</p>
 
 <h2>七、实验与结果</h2>
 
@@ -117,6 +121,10 @@
 </table>
 <div class="caption">表 5 人流计数结果（vtest.avi）</div>
 <p>CSV 日志中记录的穿越点 y 坐标都集中在 285~289，而计数线正好在 y=288（画面中线），说明算法对穿越位置的判定是准确的。</p>
+<p style="text-align:center;"><img src="../output/screenshot_people.jpg" alt="人流计数运行画面"><br>图 5 人流计数运行画面（左上为实时统计面板，绿色横线为计数线）</p>
+<p style="text-align:center;"><img src="../output/figs/people_f36.png" alt="人流穿越瞬间 36 帧"><br>图 6 第 36 帧：行人自下向上穿越计数线（OUT 事件）</p>
+<p style="text-align:center;"><img src="../output/figs/people_f141.png" alt="人流穿越瞬间 141 帧"><br>图 7 第 141 帧：多名行人同时被跟踪，绿色轨迹记录运动历史</p>
+<p style="text-align:center;"><img src="../output/figs/people_f191.png" alt="人流穿越瞬间 191 帧"><br>图 8 第 191 帧：行人自上向下穿越计数线（IN 事件）</p>
 
 <h3>7.3 车辆计数实验</h3>
 <p>测试视频使用一段公园道路车流片段 <code>traffic.mp4</code>（1920×1080，30 fps，15 秒），统计 car/bus/truck（<code>--classes 2,5,7</code>）。完整 464 帧运行结果：</p>
@@ -130,7 +138,11 @@
   <tr><td>平均 FPS</td><td>约 18（CPU 推理，1080p）</td></tr>
 </table>
 <div class="caption">表 6 车辆计数结果（traffic.mp4）</div>
-<p style="text-align:center;"><img src="../output/screenshot_traffic.jpg" alt="车辆计数运行截图"><br>图 1 车辆计数运行截图（左上角为实时统计面板，绿色竖线为计数线）</p>
+<p style="text-align:center;"><img src="../output/screenshot_traffic.jpg" alt="车辆计数运行截图"><br>图 9 车辆计数运行画面（左上角为实时统计面板，绿色竖线为计数线）</p>
+<p style="text-align:center;"><img src="../output/figs/traffic_f145.png" alt="车辆穿越瞬间 145 帧"><br>图 10 第 145 帧：第 1 辆车穿越计数线（IN=1）</p>
+<p style="text-align:center;"><img src="../output/figs/traffic_f315.png" alt="车辆穿越瞬间 315 帧"><br>图 11 第 315 帧：第 2 辆车穿越计数线（IN=2）</p>
+<p style="text-align:center;"><img src="../output/figs/traffic_f358.png" alt="车辆穿越瞬间 358 帧"><br>图 12 第 358 帧：第 3 辆车穿越计数线（IN=3）</p>
+<p style="text-align:center;"><img src="../output/figs/fig_terminal.png" alt="实际运行终端输出"><br>图 13 程序实际运行时的终端输出（含每次计数事件与最终统计）</p>
 
 <h3>7.4 性能</h3>
 <table>
